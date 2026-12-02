@@ -1,0 +1,68 @@
+title: LinkStack telemetry and trusted updater
+purpose: >-
+  Optional telemetry supports deployment and version estimates, PHP compatibility
+  planning, maintenance prioritization, and LinkStack development. It is not sold
+  or shared. The domain can identify a person or organization.
+consent:
+  required: true
+  setting: LINKSTACK_TELEMETRY_ENABLED
+  changes_require_renewed_consent: >-
+    The telemetry payload and its consent revision are defined in
+    app/Services/LinkStackTelemetry.php. A change to the fields or purpose
+    requires a code revision and renewed consent.
+enrollment:
+  process: >-
+    The opted-in instance sends its domain to the configured registry. The
+    registry issues a one-time challenge and callback_secret. It must fetch the
+    challenge over HTTPS from that exact domain; the instance only answers when
+    the incoming Host matches the domain bound to the challenge. This proves
+    control of the domain's web endpoint, not that the bundled license alone is
+    authentic.
+  callback_secret: >-
+    This is a per-instance HMAC credential shared by the registry and instance.
+    The registry uses it to authenticate update-trigger requests. It is not a
+    domain-ownership proof and is never part of the telemetry response.
+fields_sent:
+  - Domain
+  - Installed LinkStack version
+  - PHP version
+  - Names of enabled PHP extensions
+  - Number of user records, not the records
+  - Automatic-updates, beta-channel, and registration-enabled settings
+  - One-time enrollment challenge
+  - Internal consent revision token defined by the telemetry code
+excluded:
+  - Names and email addresses
+  - Credentials and callback_secret
+  - Raw phpinfo output
+  - .env or arbitrary configuration values
+  - User records
+retention:
+  expiry_without_checkin: 60 days
+  opt_out: >-
+    Disables telemetry locally before requesting authenticated removal from
+    the registry. If removal cannot be confirmed, the registry expiry is the
+    fallback.
+trusted_updater:
+  source_allowlist: >-
+    The instance fetches the configured trusted service IP list for every
+    telemetry response and remote update callback. The default source is the
+    LinkStackOrg trusted-hosts GitHub repository, with its GitHub Pages copy as
+    fallback. No IP allowlist is stored in the application repository or cached.
+  dns_check: >-
+    Before Laravel boots, index.php allows at most one guarded request per
+    second per instance and checks that the request domain has a DNS TXT record beginning with
+    trusted-hosts: and containing the caller IP. After Laravel boots, the
+    request is rate-limited again and the caller IP must also be present in the
+    freshly fetched GitHub list. Keep the DNS TXT values and GitHub list in
+    sync. The DNS record is public and contains only trusted service IPs.
+  limits: >-
+    Remote triggers can request only the regular updater. They cannot provide
+    code, shell commands, package URLs, or arbitrary instructions. Both
+    automatic updates and telemetry must be enabled.
+notifications:
+  email: >-
+    If MAIL_MAILER=smtp, SMTP is configured, and ADMIN_EMAIL is a valid address,
+    LinkStack emails the administrator when an automatic update starts, when an
+    update completes, or when an update fails. Email delivery errors are logged
+    and do not change the updater result.

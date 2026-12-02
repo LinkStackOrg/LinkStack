@@ -1291,5 +1291,8 @@ MODAL; // <-- Indentation breaks my code editor :/
         @livewireScripts
     @endif
     @include('components.updater-worker-nudge')
+    @if(auth()->user()->role === 'admin')
+        @include('components.auto-update-check')
+    @endif
 </body>
 </html>

@@ -263,6 +263,22 @@ $("#select").change(function(){
 <label>{{__('messages.App Name:')}}</label>
 <input style="max-width:275px;" class="form-control" value="LinkStack" name="app" type="text" required>
 
+<hr>
+<h3>Updater and privacy options</h3>
+<input type="hidden" name="automatic_updates" value="0">
+<div class="form-check form-switch mb-3">
+    <input class="form-check-input" type="checkbox" id="automatic_updates" name="automatic_updates" value="1" checked>
+    <label class="form-check-label" for="automatic_updates">Enable automatic update checks (enabled by default)</label>
+    <p class="text-muted">When a newer release is found, the regular updater may proceed without another per-release confirmation.</p>
+</div>
+<input type="hidden" name="telemetry_enabled" value="0">
+<div class="form-check form-switch mb-2">
+    <input class="form-check-input" type="checkbox" id="telemetry_enabled" name="telemetry_enabled" value="1">
+    <label class="form-check-label" for="telemetry_enabled">Opt in to LinkStack telemetry and trusted update nudges</label>
+</div>
+<p>Optional telemetry sends only the fields listed in the locally bundled <a href="{{ route('privacy.disclosure') }}" target="_blank" rel="noopener">privacy and telemetry details</a>: your domain, LinkStack/PHP versions, enabled PHP extension names, user count, and three documented non-secret settings. It sends no names, email addresses, credentials, raw configuration files, or user records. Your domain can identify your instance. Data is not sold or shared; registry records expire after 60 days without a successful check-in. You can turn telemetry off at any time; the endpoint will then return HTTP 410 so the registry can remove the entry.</p>
+<p>With both options enabled, the trusted updater service may request that the regular updater check for and progress an update. The request supplies no code or package URL. The request domain must publish a <code>trusted-hosts:</code> DNS TXT entry for the caller IP, and Laravel then checks the caller against the fresh external allowlist. Remote triggers fail closed if either check fails. Local administrator updates remain available.</p>
+
 </div></div><br>
 <input type="hidden" name="_token" value="{{csrf_token()}}">
 <button type="submit" class="mt-3 ml-3 btn btn-info">{{__('messages.Finish setup')}}</button>

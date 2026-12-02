@@ -89,6 +89,20 @@
                   </div>
                   
                   @endif
+
+                  <a href="{{ route('updater.settings') }}" class="mb-1">
+                    <div class="card bg-soft-primary option w-100 p-3">
+                      <div class="card-body p-3">
+                        <div class="d-flex align-items-center text-body">
+                          <i class="bi bi-arrow-repeat opt-img mr-3"></i>
+                          <div>
+                            <h3 class="counter mb-2 text-body">Updater and privacy settings</h3>
+                            <p class="mb-0">Configure automatic updates and optional telemetry.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </a>
                   
                       <label class="mb-2">{{__('messages.Jump directly to:')}}</label>
                       <div class="col-md-12 col-lg-12">

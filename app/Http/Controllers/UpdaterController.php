@@ -61,6 +61,13 @@ class UpdaterController extends Controller
         return response()->noContent();
     }
 
+    public function checkAutomatically(UpdaterRunService $updater): Response
+    {
+        $updater->checkAndStartAutomatically();
+
+        return response()->noContent();
+    }
+
     private function runPayload(UpdaterRun $run): array
     {
         return [

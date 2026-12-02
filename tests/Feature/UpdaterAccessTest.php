@@ -39,4 +39,9 @@ class UpdaterAccessTest extends TestCase
     {
         $this->postJson('/update/start')->assertUnauthorized();
     }
+
+    public function test_automatic_update_check_is_not_available_to_guests(): void
+    {
+        $this->postJson('/update/auto-check')->assertUnauthorized();
+    }
 }
