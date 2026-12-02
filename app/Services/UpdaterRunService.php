@@ -56,51 +56,6 @@ class UpdaterRunService
         ];
     }
 
-    public function checkAndStartAutomatically(bool $requireTelemetryOptIn = false): ?UpdaterRun
-    {
-        if (!filter_var(config('updater.automatic'), FILTER_VALIDATE_BOOLEAN)) {
-            return null;
-        }
-        if (
-            $requireTelemetryOptIn
-            && (
-                !filter_var(config('updater.telemetry_enabled'), FILTER_VALIDATE_BOOLEAN)
-                || config('updater.telemetry_revision') !== LinkStackTelemetry::DISCLOSURE_REVISION
-            )
-        ) {
-            return null;
-        }
-
-        $cache = app(UpdaterCache::class)->store();
-        if ($cache->has('linkstack_auto_update_last_check')) {
-            return $requireTelemetryOptIn ? $this->currentRun() : null;
-        }
-        if (!$cache->add('linkstack_auto_update_check_lock', true, 60)) {
-            return $requireTelemetryOptIn ? $this->currentRun() : null;
-        }
-
-        try {
-            $active = $this->currentRun();
-            if ($active) {
-                $cache->put('linkstack_auto_update_last_check', true, 21600);
-                return $active;
-            }
-
-            $versions = $this->versions();
-            $cache->put('linkstack_auto_update_last_check', true, 21600);
-            if (!$versions['available']) {
-                return null;
-            }
-
-            return $this->startWithVersions($versions);
-        } catch (Throwable $exception) {
-            $cache->forget('linkstack_auto_update_last_check');
-            throw $exception;
-        } finally {
-            $cache->forget('linkstack_auto_update_check_lock');
-        }
-    }
-
     public function currentRun(): ?UpdaterRun
     {
         $this->ensurePersistence();
@@ -112,11 +67,6 @@ class UpdaterRunService
 
     public function start(): UpdaterRun
     {
-        return $this->startWithVersions(null);
-    }
-
-    private function startWithVersions(?array $knownVersions): UpdaterRun
-    {
         $this->ensurePersistence();
         $this->importLegacyHandoff();
         $this->reconcileEnvironmentState();
@@ -126,7 +76,7 @@ class UpdaterRunService
             return $active;
         }
 
-        $versions = $knownVersions ?? $this->versions();
+        $versions = $this->versions();
         if (!$versions['available']) {
             throw new RuntimeException('There is no newer version available.');
         }
@@ -181,12 +131,6 @@ class UpdaterRunService
                 'worker_expires_at' => null,
             ]);
             $this->writeEnvironmentState('preparing');
-            if ($knownVersions !== null) {
-                $startedRun = $run->fresh();
-                if ($startedRun) {
-                    app(UpdaterNotificationService::class)->automaticStarted($startedRun);
-                }
-            }
         } catch (Throwable $exception) {
             $this->fail($run, $exception);
         }
@@ -707,12 +651,6 @@ class UpdaterRunService
         if ($updated !== 1) {
             throw new RuntimeException('The updater worker lost ownership of the current task.');
         }
-        if ($complete) {
-            $completedRun = $run->fresh();
-            if ($completedRun) {
-                app(UpdaterNotificationService::class)->completed($completedRun);
-            }
-        }
     }
 
     private function fail(UpdaterRun $run, Throwable $exception, ?string $token = null): void
@@ -732,10 +670,6 @@ class UpdaterRunService
             'worker_expires_at' => null,
         ]);
         if ($updated === 1) {
-            $failedRun = $run->fresh();
-            if ($failedRun) {
-                app(UpdaterNotificationService::class)->failed($failedRun);
-            }
             $this->writeEnvironmentState('failed');
         }
     }

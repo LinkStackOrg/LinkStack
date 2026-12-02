@@ -1,10 +1,6 @@
 @extends('layouts.sidebar')
 
 @section('content')
-
-@if (session('telemetry_registration_warning'))
-    <div class="alert alert-warning">{{ session('telemetry_registration_warning') }}</div>
-@endif
     <div id="site-stats" class="conatiner-fluid content-inner mt-n5 py-0" style="">
         <style>
             :root {

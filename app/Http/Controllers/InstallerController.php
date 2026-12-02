@@ -8,7 +8,6 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Artisan;
 
 use GeoSot\EnvEditor\Controllers\EnvController;
 use GeoSot\EnvEditor\Exceptions\EnvException;
@@ -21,15 +20,13 @@ use GeoSot\EnvEditor\ServiceProvider;
 use Auth;
 use Exception;
 use ZipArchive;
+use Artisan;
 
 use App\Models\User;
 use App\Models\Admin;
 use App\Models\Button;
 use App\Models\Link;
 use App\Models\Page;
-use App\Services\LinkStackTelemetry;
-use App\Services\TelemetryRegistrationService;
-use Throwable;
 
 class InstallerController extends Controller
 {
@@ -133,10 +130,6 @@ class InstallerController extends Controller
 
         $user = User::find(1);
         $llName = $user->littlelink_name;
-        $request->validate([
-            'automatic_updates' => ['required', 'boolean'],
-            'telemetry_enabled' => ['required', 'boolean'],
-        ]);
 
         if($request->register == 'Yes'){ 
             if(EnvEditor::keyExists('ALLOW_REGISTRATION')){EnvEditor::editKey('ALLOW_REGISTRATION', 'true');}else{EnvEditor::addKey('ALLOW_REGISTRATION', 'true');}
@@ -151,33 +144,6 @@ class InstallerController extends Controller
         if(EnvEditor::keyExists('HOME_URL')){EnvEditor::editKey('HOME_URL', $value);}
 
         if(EnvEditor::keyExists('APP_NAME')){EnvEditor::editKey('APP_NAME', '"' . $request->app . '"');}
-        $this->writeEnvironmentValue(
-            'AUTO_UPDATE_ENABLED',
-            $request->boolean('automatic_updates') ? 'true' : 'false',
-        );
-        $telemetryEnabled = $request->boolean('telemetry_enabled');
-        $this->writeEnvironmentValue(
-            'LINKSTACK_TELEMETRY_ENABLED',
-            $telemetryEnabled ? 'true' : 'false',
-        );
-        $this->writeEnvironmentValue(
-            'LINKSTACK_TELEMETRY_REVISION',
-            $telemetryEnabled ? LinkStackTelemetry::DISCLOSURE_REVISION : '',
-        );
-        if (app()->configurationIsCached() && Artisan::call('config:clear') !== 0) {
-            throw new \RuntimeException('Could not refresh the cached updater settings.');
-        }
-        if ($telemetryEnabled) {
-            try {
-                app(TelemetryRegistrationService::class)->register($request->getHost());
-            } catch (Throwable $exception) {
-                report($exception);
-                session()->flash(
-                    'telemetry_registration_warning',
-                    'Telemetry opt-in was saved, but registry enrollment failed. Retry it later in Updater and privacy settings.',
-                );
-            }
-        }
 
         if(file_exists(base_path("INSTALLING"))){unlink(base_path("INSTALLING"));}
 
@@ -188,18 +154,6 @@ class InstallerController extends Controller
         }
 
         return redirect(url('dashboard'));
-
-    }
-
-    private function writeEnvironmentValue(string $key, string $value): void
-    {
-        $saved = EnvEditor::keyExists($key)
-            ? EnvEditor::editKey($key, $value)
-            : EnvEditor::addKey($key, $value);
-
-        if (!$saved) {
-            throw new \RuntimeException('Could not save the ' . $key . ' setting.');
-        }
     }
 
     public function editConfigInstaller(request $request)

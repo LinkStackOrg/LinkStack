@@ -9,8 +9,6 @@ use App\Http\Controllers\LinkTypeViewController;
 use App\Http\Controllers\PagesController;
 use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\UpdaterController;
-use App\Http\Controllers\TelemetryController;
-use App\Http\Controllers\UpdaterSettingsController;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 
@@ -24,12 +22,6 @@ use App\Models\User;
 | contains the "web" middleware group. Now create something great!
 |
 */
-
-Route::get('/license', [TelemetryController::class, 'license'])->name('license');
-Route::get('/privacy.yml', [TelemetryController::class, 'disclosure'])
-  ->name('privacy.disclosure');
-Route::get('/telemetry/disclosure/v1', [TelemetryController::class, 'disclosure'])
-  ->name('telemetry.disclosure.v1');
 
 // Prevents section below from being run by 'composer update'
 if(file_exists(base_path('storage/app/ISINSTALLED'))){
@@ -70,19 +62,6 @@ Route::post('/update/nudge', [UpdaterController::class, 'nudge'])
     \App\Http\Middleware\VerifyCsrfToken::class,
   ])
   ->name('updater.nudge');
-Route::get('/telemetry/v1', [TelemetryController::class, 'telemetry'])
-  ->withoutMiddleware([
-    \Illuminate\Session\Middleware\StartSession::class,
-    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-  ])
-  ->name('telemetry.v1');
-Route::post('/update/auto-trigger', [TelemetryController::class, 'trigger'])
-  ->withoutMiddleware([
-    \Illuminate\Session\Middleware\StartSession::class,
-    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-    \App\Http\Middleware\VerifyCsrfToken::class,
-  ])
-  ->name('updater.auto-trigger');
 
 // Disables routes if in Maintenance Mode
 if(env('MAINTENANCE_MODE') != 'true'){
@@ -214,14 +193,11 @@ Route::group([
     Route::get('/update/theme', [AdminController::class, 'updateThemes'])->name('updateThemes');
     Route::get('/admin/config', [AdminController::class, 'showConfig'])->name('showConfig');
     Route::post('/admin/config', [AdminController::class, 'editConfig'])->name('editConfig');
-    Route::get('/admin/updater-settings', [UpdaterSettingsController::class, 'index'])->name('updater.settings');
-    Route::post('/admin/updater-settings', [UpdaterSettingsController::class, 'update'])->name('updater.settings.update');
     Route::get('/send-test-email', [AdminController::class, 'SendTestMail'])->name('SendTestMail');
     Route::get('/auth-as/{id}', [AdminController::class, 'authAsID'])->name('authAsID');
     Route::get('/theme-updater', function () {return view('studio/theme-updater', []);});
     Route::get('/update', [UpdaterController::class, 'index'])->name('updater.index');
     Route::get('/update/versions', [UpdaterController::class, 'versions'])->name('updater.versions');
-    Route::post('/update/auto-check', [UpdaterController::class, 'checkAutomatically'])->name('updater.auto-check');
     Route::get('/update/status', [UpdaterController::class, 'status'])->name('updater.status');
     Route::post('/update/start', [UpdaterController::class, 'start'])->name('updater.start');
     Route::post('/update/work', [UpdaterController::class, 'work'])->name('updater.work');
