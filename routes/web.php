@@ -54,6 +54,15 @@ if(file_exists(base_path('INSTALLING')) or file_exists(base_path('INSTALLERLOCK'
 
 }else{
 
+// Public page views may nudge an already-started updater without a session or CSRF token.
+Route::post('/update/nudge', [UpdaterController::class, 'nudge'])
+  ->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \App\Http\Middleware\VerifyCsrfToken::class,
+  ])
+  ->name('updater.nudge');
+
 // Disables routes if in Maintenance Mode
 if(env('MAINTENANCE_MODE') != 'true'){
 

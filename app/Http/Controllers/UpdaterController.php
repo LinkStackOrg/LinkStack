@@ -6,6 +6,7 @@ use App\Models\UpdaterRun;
 use App\Services\UpdaterRunService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class UpdaterController extends Controller
@@ -51,6 +52,13 @@ class UpdaterController extends Controller
         $run = $updater->workNext();
 
         return response()->json(['run' => $run ? $this->runPayload($run) : null]);
+    }
+
+    public function nudge(UpdaterRunService $updater): Response
+    {
+        $updater->nudgeWorker();
+
+        return response()->noContent();
     }
 
     private function runPayload(UpdaterRun $run): array

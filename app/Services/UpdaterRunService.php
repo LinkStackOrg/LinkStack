@@ -138,9 +138,9 @@ class UpdaterRunService
         return $run->fresh();
     }
 
-    public function workNext(): ?UpdaterRun
+    public function workNext(?UpdaterRun $run = null): ?UpdaterRun
     {
-        $run = $this->currentRun();
+        $run ??= $this->currentRun();
         if (!$run || in_array($run->status, ['failed', 'completed', 'cancelled'], true)) {
             return $run;
         }
@@ -172,6 +172,23 @@ class UpdaterRunService
         }
 
         return $run->fresh();
+    }
+
+    public function nudgeWorker(): void
+    {
+        $nudgeGate = app(UpdaterNudgeGate::class);
+        if (!$nudgeGate->allowNudge() || !$nudgeGate->mayHaveWork()) {
+            return;
+        }
+
+        $run = $this->currentRun();
+        $hasWork = $run && !in_array($run->status, ['failed', 'completed', 'cancelled'], true);
+        $nudgeGate->setActive((bool) $hasWork);
+        if (!$hasWork) {
+            return;
+        }
+
+        $this->workNext($run);
     }
 
     public function runToCompletion(): ?UpdaterRun
@@ -785,6 +802,10 @@ class UpdaterRunService
         } else {
             $this->addEnvironmentKey('UPDATER_WORKER_STATE', $state);
         }
+
+        app(UpdaterNudgeGate::class)->setActive(
+            in_array($state, ['preparing', 'updating', 'finishing'], true),
+        );
     }
 
     private function clearLegacyUpdateMarkers(): void

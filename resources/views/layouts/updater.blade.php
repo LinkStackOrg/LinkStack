@@ -169,6 +169,7 @@ button:hover {
 <body>
 
 @stack('updater-body')
+@include('components.updater-worker-nudge')
 
 </body>
 </html>

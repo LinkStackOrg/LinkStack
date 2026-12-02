@@ -102,6 +102,7 @@ body {
       </div>
     </div>
   </div>
+@include('components.updater-worker-nudge')
 </body>
 </html>
 @elseif($_SERVER['QUERY_STRING'] === 'maintenance=off')

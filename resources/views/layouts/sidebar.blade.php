@@ -1290,5 +1290,6 @@ MODAL; // <-- Indentation breaks my code editor :/
     @if($spa)
         @livewireScripts
     @endif
+    @include('components.updater-worker-nudge')
 </body>
 </html>
