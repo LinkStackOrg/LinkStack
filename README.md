@@ -205,11 +205,7 @@ Before updating, the updater will create a backup. Your instance won’t save mo
 
 If you switched your database to MySQL, your database will not be included in the backup.
 
-The automatic updater records its current stage in the database and in `UPDATER_WORKER_STATE` in the `.env` file. The updater page processes work through separate web requests and resumes an unfinished run when reopened; no cron job or queue worker is required. If a run fails, it remains locked for operator review. After addressing the cause, set `UPDATER_WORKER_STATE=retry` (or delete the setting) in `.env` and reopen the updater page to retry the failed checkpoint. The previous run and its history are retained.
-
-The current installation version is stored as one plain version string in `version.yml`; `vbeta.yml` provides the beta version string. The legacy `version.json` and `vbeta.json` files remain in release packages for older updater clients. Current clients request stable and beta versions using the `updater-rev=2.0` query parameter.
-
-The updater may fail without throwing an error and just remain on the current version if there are unmet dependencies. This could include not having the correct version of the dependencies (eg. having php-sqlite3 pointing to php8.3-sqlite3, while LinkStack uses PHP 8.2 and needs php8.2-sqlite3). To troubleshoot, update manually and check the errors thown by the instance when accessing the website, as well as the PHP version reported.
+If an update reports an error, keep the error message and contact the site administrator or project maintainers. Developer and maintainer notes are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 <a name="Discord"></a>
 ## Discord
