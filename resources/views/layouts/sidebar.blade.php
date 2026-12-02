@@ -7,8 +7,6 @@
 
     $spa = env('SPA_MODE', false);
 
-    $betaServer    = env('BETA_SERVER', 'https://beta.linkstack.org/');
-    $versionServer = env('VERSION_SERVER', 'https://version.linkstack.org/');
 @endphp
 <!doctype html>
 @include('layouts.lang')
@@ -483,11 +481,13 @@
 
                             @if (env('NOTIFY_UPDATES') == 'true' or env('NOTIFY_UPDATES') === 'major' or env('NOTIFY_UPDATES') === 'all')
 
-                                {{-- <! –– Checks if file version.json exists AND if version.json exists on server to continue (without this PHP will throw ErrorException ) ––> --}}
-                                @if (file_exists(base_path('version.json')))
+                                @if (file_exists(base_path('version.yml')))
 
                                     @php
-                                        $Vlocal = file_get_contents(base_path('version.json'));
+                                        $versionService = app(\App\Services\VersionService::class);
+                                        $Vlocal = $versionService->installed();
+                                        $stableVersionUrl = $versionService->endpoint('stable');
+                                        $betaVersionUrl = $versionService->endpoint('beta');
                                     @endphp
 
                                     <script>
@@ -564,7 +564,7 @@ MODAL; // <-- Indentation breaks my code editor :/
                                     {{-- <! –– #### begin update detection #### ––> --}}
                                     @if(auth()->user()->role == 'admin')
                                     <script>
-                                        var isVisible = true;
+                                        var isVisible = false;
 
                                         async function externalFileGetContents(url) {
                                             try {
@@ -593,23 +593,70 @@ MODAL; // <-- Indentation breaks my code editor :/
                                                 window.location.href = "{{ url()->current() }}";
                                             }
                                         }
+
+                                        function compareVersionStrings(left, right) {
+                                            function parse(version) {
+                                                var normalized = String(version || '').trim().replace(/^v/, '');
+                                                if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(normalized)) return null;
+                                                normalized = normalized.split('+', 1)[0];
+                                                var parts = normalized.split('-', 2);
+                                                return {
+                                                    numbers: parts[0].split('.').map(Number),
+                                                    prerelease: parts.length > 1 ? parts[1].split('.') : null
+                                                };
+                                            }
+
+                                            var a = parse(left);
+                                            var b = parse(right);
+                                            if (!a || !b) return 0;
+
+                                            for (var i = 0; i < Math.max(a.numbers.length, b.numbers.length); i++) {
+                                                var difference = (a.numbers[i] || 0) - (b.numbers[i] || 0);
+                                                if (difference) return difference > 0 ? 1 : -1;
+                                            }
+
+                                            if (a.prerelease === null || b.prerelease === null) {
+                                                return a.prerelease === b.prerelease ? 0 : (a.prerelease === null ? 1 : -1);
+                                            }
+
+                                            for (var j = 0; j < Math.max(a.prerelease.length, b.prerelease.length); j++) {
+                                                if (a.prerelease[j] === undefined || b.prerelease[j] === undefined) {
+                                                    return a.prerelease[j] === b.prerelease[j] ? 0 : (a.prerelease[j] === undefined ? -1 : 1);
+                                                }
+                                                var aNumeric = /^\d+$/.test(a.prerelease[j]);
+                                                var bNumeric = /^\d+$/.test(b.prerelease[j]);
+                                                if (aNumeric && bNumeric) {
+                                                    var prereleaseDifference = Number(a.prerelease[j]) - Number(b.prerelease[j]);
+                                                    if (prereleaseDifference) return prereleaseDifference > 0 ? 1 : -1;
+                                                } else if (aNumeric !== bNumeric) {
+                                                    return aNumeric ? -1 : 1;
+                                                } else if (a.prerelease[j] !== b.prerelease[j]) {
+                                                    return a.prerelease[j] > b.prerelease[j] ? 1 : -1;
+                                                }
+                                            }
+
+                                            return 0;
+                                        }
                                     </script>
 
                                 @if (env('JOIN_BETA') == true)
                                     <script>                             
                                         (async function() {
                                             async function updateBetaVersion() {
-                                                var Vbeta = await externalFileGetContents('{{"{$betaServer}vbeta.json"}}');
-                                                var isVisible = true;
-                                            
-                                                document.getElementById('beta-version').textContent = Vbeta;
-                                            
+                                                var Vbeta = await externalFileGetContents(@json($betaVersionUrl));
+                                                isVisible = compareVersionStrings(Vbeta, @json($Vlocal)) > 0;
+
+                                                var betaVersionElement = document.getElementById('beta-version');
+                                                if (betaVersionElement) betaVersionElement.textContent = Vbeta || 'Unavailable';
+
                                                 var updateElements = document.getElementsByClassName('update-icon-update');
                                                 var normalElements = document.getElementsByClassName('update-icon-normal');
-                                            
+
                                                 for (var i = 0; i < updateElements.length; i++) {
                                                     updateElements[i].style.display = isVisible ? 'block' : 'none';
-                                                    normalElements[i].style.display = 'none';
+                                                }
+                                                for (var j = 0; j < normalElements.length; j++) {
+                                                    normalElements[j].style.display = isVisible ? 'none' : 'block';
                                                 }
                                             }
                                         
@@ -621,21 +668,17 @@ MODAL; // <-- Indentation breaks my code editor :/
                                     <script>                                
                                         (async function() {
                                             async function updateVersionIcons() {
-                                                var Vgit = await externalFileGetContents('{{$versionServer}}');
-                                                var Vlocal = `{{ trim($Vlocal) }}`;
-                                            
-                                                var isVisible = Vgit > Vlocal;
-                                            
+                                                var Vgit = await externalFileGetContents(@json($stableVersionUrl));
+                                                isVisible = compareVersionStrings(Vgit, @json($Vlocal)) > 0;
+
                                                 var updateElements = document.getElementsByClassName('update-icon-update');
                                                 var normalElements = document.getElementsByClassName('update-icon-normal');
-                                            
+
                                                 for (var i = 0; i < updateElements.length; i++) {
                                                     updateElements[i].style.display = isVisible ? 'block' : 'none';
-                                                    normalElements[i].style.display = 'none';
                                                 }
-                                            
-                                                for (var i = 0; i < normalElements.length; i++) {
-                                                    normalElements[i].style.display = isVisible ? 'none' : 'block';
+                                                for (var j = 0; j < normalElements.length; j++) {
+                                                    normalElements[j].style.display = isVisible ? 'none' : 'block';
                                                 }
                                             }
                                         
@@ -696,11 +739,7 @@ MODAL; // <-- Indentation breaks my code editor :/
                                                                     <tr>
                                                                         <td>
                                                                             <center><span
-                                                                                    class="badge rounded-pill bg-primary"><?php if (file_exists(base_path('vbeta.json'))) {
-                                                                                        echo file_get_contents(base_path('vbeta.json'));
-                                                                                    } else {
-                                                                                        echo 'none';
-                                                                                    } ?></span>
+                                                                                    class="badge rounded-pill bg-primary">{{ $Vlocal }}</span>
                                                                             </center>
                                                                         </td>
                                                                         <td>

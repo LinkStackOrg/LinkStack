@@ -76,7 +76,7 @@ class AuthenticatedSessionController extends Controller
             }
             
             // Check if key matches
-            if ($storedData['key'] === $cookieKey) {
+            if (!hash_equals($storedData['key'], $cookieKey)) {
                 return false;
             }
             

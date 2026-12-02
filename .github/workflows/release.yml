@@ -38,6 +38,8 @@ jobs:
           version=${TAG_VERSION#"v"}
 
           echo "$version" > version.json
+          echo "$version" > version.yml
+          echo "v$version" > vbeta.yml
 
           git clone https://github.com/LinkStackOrg/LinkStack/
 
@@ -51,6 +53,8 @@ jobs:
           cd linkstack
 
           cp "../../version.json" "version.json"
+          cp "../../version.yml" "version.yml"
+          cp "../../vbeta.yml" "vbeta.yml"
           
           composer update --no-scripts
 
@@ -84,6 +88,8 @@ jobs:
           rm "$version/INSTALLING"
           rm "$version/database/database.sqlite"
           cp version.json "$version/version.json"
+          cp version.yml "$version/version.yml"
+          cp vbeta.yml "$version/vbeta.yml"
           echo "v$version" > "$version/vbeta.json"
 
           touch /tmp/linkstack/linkstack/linkstack/storage/app/ISINSTALLED
@@ -165,6 +171,40 @@ jobs:
             curl -X PUT -u "$username:$token" -d "$payload" "$url"
           fi
 
+      - name: Update version.yml and vbeta.yml
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.MY_GITHUB_TOKEN }}
+        run: |
+          if [ -z "${GITHUB_TOKEN}" ]; then
+            echo "GitHub API key not found. Exiting..."
+            exit 1
+          else
+            username="JulianPrieber"
+            token="${GITHUB_TOKEN}"
+            repo="LinkStackOrg/LinkStack"
+            cd /tmp/linkstack
+            TAG_VERSION="${GITHUB_REF##*/}"
+            version=${TAG_VERSION#"v"}
+            for file_path in version.yml vbeta.yml; do
+              if [ "$file_path" = "version.yml" ]; then
+                file_version="$version"
+              else
+                file_version="v$version"
+              fi
+              sha=$(curl -u "$username:$token" -s "https://api.github.com/repos/$repo/contents/$file_path" | grep -oP '(?<="sha": ")[^"]+')
+              content=$(printf '%s\n' "$file_version" | base64 -w 0)
+              url="https://api.github.com/repos/$repo/contents/$file_path"
+              if [ -n "$sha" ]; then
+                payload="{\"message\": \"Update $file_path to $file_version\", \"content\": \"$content\", \"sha\": \"$sha\"}"
+              else
+                payload="{\"message\": \"Add $file_path for $file_version\", \"content\": \"$content\"}"
+              fi
+
+              curl --fail-with-body -X PUT -u "$username:$token" -d "$payload" "$url"
+            done
+          fi
+
       - name: Upload to Update Server
         if: ${{ github.event_name == 'push' }}
         run: |
@@ -181,4 +221,3 @@ jobs:
 
             # Use SSH to upload the file to the remote server
             sshpass -p "${{ secrets.SERVER_PASSWORD }}" scp -o StrictHostKeyChecking=no -P ${{ secrets.SERVER_PORT }} $version.zip ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_IP }}:${{ secrets.REMOTE_PATH }}
-

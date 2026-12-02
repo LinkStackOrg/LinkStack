@@ -1,325 +1,214 @@
 @extends('layouts.updater')
 
 @push('updater-body')
+    <div class="container updater">
+        <div class="logo-container fadein">
+            <img id="updater-logo" class="logo-img" src="{{ asset('assets/linkstack/images/logo.svg') }}" alt="LinkStack">
+        </div>
+        <h1 id="updater-title">{{ __('messages.Updater') }}</h1>
+        <p id="updater-message" role="status" aria-live="polite">Checking updater status...</p>
 
-    @php
-        // Must end with '/'
-        $betaServer          = env('BETA_SERVER', 'https://beta.linkstack.org/');
-        $betaPreUpdateServer = env('BETA_PRE_UPDATE_SERVER', 'https://pre-update.linkstack.org/beta/');
-        $updateServer        = env('UPDATE_SERVER', 'https://update.linkstack.org/');
-        $versionServer       = env('VERSION_SERVER', 'https://version.linkstack.org/');
-        $preUpdateServer     = env('PRE_UPDATE_SERVER', 'https://pre-update.linkstack.org/');
-        $repositoryUrl       = env('REPOSITORY_URL', 'https://github.com/linkstackorg/linkstack/');
-
-        $isBeta = env('JOIN_BETA', false);
-
-        if ($isBeta) {
-            $preUpdateServer = $betaPreUpdateServer;
-        }
-
-        try {
-            $Vbeta = trim(Http::timeout(5)->get($betaServer . 'vbeta.json')->body());
-            $Vbeta_git = trim(Http::timeout(5)->get($betaServer . 'version.json')->body());
-            $Vgit = trim(Http::timeout(5)->get($versionServer)->body());
-            $Vlocal = trim(file_get_contents(base_path('version.json')));
-        } catch (Exception $e) {
-            session(['update_error' => 'Unexpected error. ' . $e->getMessage()]);
-        }
-    @endphp
-
-    <div class="container">
-        @if ((auth()->user()->role == 'admin' && $Vgit > $Vlocal) || $isBeta)
-            @if (empty($_SERVER['QUERY_STRING']))
-                <div class="logo-container fadein">
-                    <img class="logo-img" src="{{ asset('assets/linkstack/images/logo.svg') }}" alt="Logo">
-                </div>
-                <h1>{{ __('messages.Updater') }}</h1>
-                @if ($isBeta)
-                    <p>{{ __('messages.Latest beta version') }} =
-                        {{ $Vbeta }}</p>
-                    <p>{{ __('messages.Installed beta version') }} =
-                        {{ file_exists(base_path('vbeta.json')) ? file_get_contents(base_path('vbeta.json')) : __('messages.none') }}
-                    </p>
-                    <p>{{ $Vgit > $Vlocal ? __('messages.You need to update to the latest mainline release') : __('messages.You’re running the latest mainline release') }}
-                    </p>
-                @else
-                    <a target="_blank" href="{{ $repositoryUrl }}releases">
-                        <code style="color:#222;transform:scale(.9);">{{ $Vlocal }} -> {{ $Vgit }}</code>
-                    </a>
-                    <h4>{{ __('messages.update.manually') }}</h4>
-                @endif
-                <br>
-                <div class="row">
-                    <a class="btn"
-                        href="{{ url()->current() }}/?{{ env('SKIP_UPDATE_BACKUP') == true ? 'preparing' : 'backup' }}">
-                        <button><i class="fa-solid fa-user-gear btn"></i>
-                            {{ __('messages.Update automatically') }}</button>
-                    </a>
-                    <a class="btn" href="https://linkstack.org/update" target="_blank">
-                        <button><i class="fa-solid fa-download btn"></i> {{ __('messages.Update manually') }}</button>
-                    </a>
-                </div>
-            @endif
-
-            @if ($_SERVER['QUERY_STRING'] === 'updating')
-                <div class="logo-container fadein">
-                    <img class="logo-img" src="{{ asset('assets/linkstack/images/logo-loading.svg') }}" alt="Logo">
-                </div>
-                <h1 class="loadingtxt">{{ __('messages.Updating') }}</h1>
-                @php
-                    set_time_limit(0);
-                    try {
-                        // Determine the latest version and file URL
-                        $latestVersion = $isBeta ? $Vbeta_git : $Vgit;
-                        $fileUrl = $isBeta ? $betaServer . $latestVersion . '.zip' : $updateServer . $latestVersion . '.zip';
-
-                        // Download the update file
-                        $response = Http::timeout(120)->get($fileUrl);
-
-                        if ($response->failed()) {
-                            throw new Exception("HTTP request failed: {$response->status()} - {$response->body()}");
-                        }
-
-                        // Save the downloaded ZIP file to storage
-                        $zipPath = storage_path('update.zip');
-                        $result = file_put_contents($zipPath, $response->body());
-                        if ($result === false) {
-                            throw new Exception('Failed to write update.zip to storage.');
-                        }
-
-                        // Initialize the ZIP archive
-                        $zip = new ZipArchive();
-                        if ($zip->open($zipPath) !== true) {
-                            throw new Exception('Failed to open ZIP archive for extraction.');
-                        }
-
-                        // Extract the contents to the base path
-                        $extractPath = base_path();
-                        if (!$zip->extractTo($extractPath)) {
-                            throw new Exception('ZIP extraction failed.');
-                        }
-
-                        $zip->close();
-
-                        // Delete the ZIP file after extraction
-                        if (!unlink($zipPath)) {
-                            Log::warning("Failed to delete ZIP file: $zipPath");
-                        }
-                    } catch (Exception $e) {
-                        session(['update_error' => 'Fatal error. ' . $e->getMessage()]);
-                    }
-                @endphp
-
-                @if (session()->has('update_error'))
-                    <meta http-equiv="refresh" content="1; {{ url()->current() }}/?error" />
-                @else
-                    <meta http-equiv="refresh" content="0; {{ url()->current() }}/?finishing" />
-                @endif
-
-            @endif
-
-            @if ($_SERVER['QUERY_STRING'] === 'backup')
-                @push('updater-head')
-                    <meta http-equiv="refresh" content="2; URL={{ url()->current() }}/?backups" />
-                @endpush
-                <div class="logo-container fadein">
-                    <img class="logo-img" src="{{ asset('assets/linkstack/images/logo-loading.svg') }}" alt="Logo">
-                </div>
-                <h1 class="loadingtxt">{{ __('messages.Creating backup') }}</h1>
-            @endif
-
-            @if ($_SERVER['QUERY_STRING'] === 'backups')
-                @php
-                    set_time_limit(0);
-                    // Test if the Artisan command is available
-                    try {
-                        $exitCode = Artisan::call('list');
-
-                        if ($exitCode !== 0) {
-                            session(['update_error' => "Backup creation failed. Your system doesn't support backups. Consider disabling update backups in your config. Exit code: $exitCode"]);
-                        }
-                    } catch (Exception $e) {
-                        session(['update_error' => "Backup creation failed. This may indicate that your system doesn't support backups or that the process exceeded the time limit. Consider disabling update backups in your config. Exit code: " . $e->getMessage()]);
-                    }
-
-                    try {
-                        Artisan::call('backup:clean', ['--disable-notifications' => true]);
-                    } catch (Exception $e) {
-                        session(['update_error' => $e->getMessage()]);
-                    }
-
-                    try {
-                        Artisan::call('backup:run', ['--only-files' => true, '--disable-notifications' => true]);
-                    } catch (Exception $e) {
-                        session(['update_error' => $e->getMessage()]);
-                    }
-                @endphp
-
-                @if (session()->has('update_error'))
-                    <meta http-equiv="refresh" content="1; {{ url()->current() }}/?error" />
-                @else
-                    @php file_put_contents(base_path('backups/CANUPDATE'), ''); @endphp
-                    <meta http-equiv="refresh" content="1; {{ url()->current() }}?preparing" />
-                @endif
-            @endif
-
-            @if ($_SERVER['QUERY_STRING'] === 'preparing')
-                <div class="logo-container fadein">
-                    <img class="logo-img" src="{{ asset('assets/linkstack/images/logo-loading.svg') }}" alt="Logo">
-                </div>
-                <h1 class="loadingtxt">{{ __('messages.Preparing update') }}</h1>
-                @php 
-                    set_time_limit(0);
-
-                    if (file_exists(base_path() . '/storage/update.zip')) {
-                        try {
-                            unlink(base_path() . '/storage/update.zip');
-                        } catch (Exception $e) {
-                            session(['update_error' => 'File permission error. ' . $e->getMessage()]);
-                        }
-                    }
-
-                    try {
-                        $file = Http::timeout(10)->get($preUpdateServer)->body();
-                        $filePath = base_path('resources' . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEPARATOR . 'components' . DIRECTORY_SEPARATOR . 'pre-update.blade.php');
-                        file_put_contents($filePath, $file);
-                    } catch (Exception $e) {
-                        session(['update_error' => 'Could not prepare update. ' . $e->getMessage()]);
-                    }
-                @endphp
-                @if (session()->has('update_error'))
-                    <meta http-equiv="refresh" content="1; {{ url()->current() }}/?error" />
-                @else
-                    @include('components.pre-update')
-                    <meta http-equiv="refresh" content="1; {{ url()->current() }}?updating" />
-                @endif
-            @endif
-
-        @elseif(empty($_SERVER['QUERY_STRING']))
-            <div class="logo-container fadein">
-                <img class="logo-img" src="{{ asset('assets/linkstack/images/logo.svg') }}" alt="Logo">
-            </div>
-            <h1>{{ __('messages.No new version') }}</h1>
-            <h4>{{ __('messages.There is no new version available') }}</h4>
-            <br>
-            <div class="row">
-                <a class="btn" href="{{ url('dashboard') }}">
-                    <button><i class="fa-solid fa-house-laptop btn"></i> {{ __('messages.Admin Panel') }}</button>
-                </a>
-            </div>
-        @endif
-
-        @if ($_SERVER['QUERY_STRING'] === 'finishing')
-            @php
-                set_time_limit(0);
-                $debug = null;
-                if (EnvEditor::getKey('APP_DEBUG') == 'false') {
-                    if (EnvEditor::keyExists('APP_DEBUG')) {
-                        EnvEditor::editKey('APP_DEBUG', 'true');
-                    }
-                    if (EnvEditor::keyExists('APP_ENV')) {
-                        EnvEditor::editKey('APP_ENV', 'local');
-                    }
-                    if (EnvEditor::keyExists('LOG_LEVEL')) {
-                        EnvEditor::editKey('LOG_LEVEL', 'debug');
-                    }
-                    $debug = true;
-                }
-            @endphp
-            <div class="logo-container fadein">
-                <img class="logo-img" src="{{ asset('assets/linkstack/images/logo-loading.svg') }}" alt="Logo">
-            </div>
-            <h1 class="loadingtxt">{{ __('messages.Finishing up') }}</h1>
-            @include('components.finishing')
-            @php
-                EnvEditor::editKey('MAINTENANCE_MODE', false);
-                if ($debug === true) {
-                    if (EnvEditor::keyExists('APP_DEBUG')) {
-                        EnvEditor::editKey('APP_DEBUG', 'false');
-                    }
-                    if (EnvEditor::keyExists('APP_ENV')) {
-                        EnvEditor::editKey('APP_ENV', 'production');
-                    }
-                    if (EnvEditor::keyExists('LOG_LEVEL')) {
-                        EnvEditor::editKey('LOG_LEVEL', 'error');
-                    }
-                }
-            @endphp
-            @if(!session()->has('update_error') && ($isBeta || $Vgit === $Vlocal))
-                <meta http-equiv="refresh" content="0; {{ url()->current() }}?success" />
-            @else
-                @php
-                if (!session()->has('update_error')) {
-                    session(['update_error' => 'Update failed unexpectedly. Please try again later.']);
-                }
-                @endphp
-                <meta http-equiv="refresh" content="0; {{ url()->current() }}?error" />
-            @endif
-        @endif
-
-        @if ($_SERVER['QUERY_STRING'] === 'success')
-            <div class="logo-container fadein">
-                <img class="logo-img" src="{{ asset('assets/linkstack/images/logo.svg') }}" alt="Logo">
-            </div>
-            <h1>{{ __('messages.Success!') }}</h1>
-            @if ($isBeta)
-                <p>{{ __('messages.Latest beta version') }} =
-                    {{ $Vbeta }}</p>
-                <p>{{ __('messages.Installed beta version') }} =
-                    {{ file_exists(base_path('vbeta.json')) ? file_get_contents(base_path('vbeta.json')) : __('messages.none') }}
-                </p>
-                <p>{{ $Vgit > $Vlocal ? __('messages.You need to update to the latest mainline release') : __('messages.You’re running the latest mainline release') }}
-                </p>
-            @else
-                <h4>{{ __('messages.The update was successful') }}</h4>
-                <a class="noteslink" href="{{ $repositoryUrl }}releases/latest" target="_blank">
-                    <i class="fa-solid fa-up-right-from-square"></i> {{ __('messages.View the release notes') }}
-                </a>
-                <br>
-            @endif
-            <br>
-            <div class="row">
-                <a class="btn" href="{{ url('dashboard') }}">
-                    <button><i class="fa-solid fa-house-laptop btn"></i> {{ __('messages.Admin Panel') }}</button>
-                </a>
-                @if ($isBeta)
-                    <a class="btn" href="{{ url()->current() }}/">
-                        <button><i class="fa-solid fa-arrow-rotate-right btn"></i> {{ __('messages.Run again') }}</button>
-                    </a>
-                @endif
-            </div>
-        @endif
-
-        @if ($_SERVER['QUERY_STRING'] === 'error')
-            <?php EnvEditor::editKey('MAINTENANCE_MODE', false); ?>
-
-            <div class="logo-container fadein">
-                <img class="logo-img" src="{{ asset('assets/linkstack/images/logo.svg') }}" alt="Logo">
-            </div>
-            <h1>{{ __('messages.Error') }}</h1>
-            <h4>{{ __('messages.Something went wrong with the update') }} :(</h4>
-
-            @if (session()->has('update_error'))
-                <div class="alert-box alert-box-error">
-                    <strong>Error:</strong>
-                    {{ session('update_error') }}
-                </div>
-                @php
-                    session()->forget('update_error');
-                @endphp
-            @else
-                <div class="alert-box alert-box-error">
-                    <strong>Error:</strong>
-                    Unknown error
-                </div>
-            @endif
-
-            <br>
-            <div class="row">
-                &ensp;<a class="btn" href="{{ url('dashboard') }}"><button><i class="fa-solid fa-house-laptop btn"></i>
-                        {{ __('messages.Admin Panel') }}</button></a>&ensp;
-            </div>
-        @endif
-
+        <div id="updater-progress" class="progress" hidden>
+            <div id="updater-progress-bar" class="progress-bar"></div>
+        </div>
+        <p id="updater-stage"></p>
+        <ol id="updater-checkpoints" class="checkpoints" hidden></ol>
+        <div id="updater-error" class="alert-box alert-box-error" role="alert" hidden></div>
+        <div id="updater-actions" class="row" hidden>
+            <button id="updater-start" type="button">{{ __('messages.Update automatically') }}</button>
+            <a class="btn" href="https://linkstack.org/update" target="_blank" rel="noopener">
+                <button type="button"><i class="fa-solid fa-download btn"></i> {{ __('messages.Update manually') }}</button>
+            </a>
+        </div>
+        <div id="updater-complete" class="row" hidden>
+            <a class="btn" href="{{ url('dashboard') }}">
+                <button type="button"><i class="fa-solid fa-house-laptop btn"></i> {{ __('messages.Admin Panel') }}</button>
+            </a>
+            <a class="noteslink" href="{{ rtrim(env('REPOSITORY_URL', 'https://github.com/linkstackorg/linkstack/'), '/') }}/releases/latest" target="_blank" rel="noopener">
+                {{ __('messages.View the release notes') }}
+            </a>
+        </div>
     </div>
+
+    <style>
+        .updater { gap: 12px; text-align: center; }
+        .updater .logo-img { width: 250px; }
+        .progress { width: min(520px, 85vw); height: 14px; overflow: hidden; border-radius: 8px; background: #ddd; }
+        .progress-bar { height: 100%; width: 0; background: #0085ff; transition: width .3s ease; }
+        .checkpoints { width: min(520px, 85vw); padding-left: 28px; text-align: left; }
+        .checkpoints li { margin: 8px 0; }
+        #updater-error { max-width: min(700px, 90vw); overflow-wrap: anywhere; }
+        #updater-start:disabled { opacity: .7; cursor: wait; }
+    </style>
+
+    <script>
+        (() => {
+            const endpoints = {
+                versions: @json(route('updater.versions')),
+                status: @json(route('updater.status')),
+                start: @json(route('updater.start')),
+                work: @json(route('updater.work'))
+            };
+            const csrf = @json(csrf_token());
+            const stages = [
+                ['backup', 'Create backup'],
+                ['preparing', 'Prepare existing data'],
+                ['downloading', 'Download update'],
+                ['extracting', 'Install update files'],
+                ['migrating', 'Apply database migrations'],
+                ['finishing', 'Finish update']
+            ];
+            const title = document.getElementById('updater-title');
+            const message = document.getElementById('updater-message');
+            const stageText = document.getElementById('updater-stage');
+            const progress = document.getElementById('updater-progress');
+            const progressBar = document.getElementById('updater-progress-bar');
+            const checkpoints = document.getElementById('updater-checkpoints');
+            const errorBox = document.getElementById('updater-error');
+            const actions = document.getElementById('updater-actions');
+            const startButton = document.getElementById('updater-start');
+            const complete = document.getElementById('updater-complete');
+            let workerActive = false;
+            let stopped = false;
+            let versions = null;
+
+            async function request(url, method = 'GET') {
+                const response = await fetch(url, {
+                    method,
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Cache-Control': 'no-cache',
+                        ...(method === 'POST' ? {'X-CSRF-TOKEN': csrf} : {})
+                    }
+                });
+                if (!(response.headers.get('content-type') || '').includes('application/json')) {
+                    const error = new Error('The updater session expired or the server returned an unexpected response.');
+                    error.status = response.status === 200 ? 401 : response.status;
+                    throw error;
+                }
+                const payload = await response.json();
+                if (!response.ok) {
+                    const error = new Error(payload.error || `Request failed (${response.status})`);
+                    error.status = response.status;
+                    throw error;
+                }
+                return payload;
+            }
+
+            function showError(text) {
+                errorBox.textContent = text;
+                errorBox.hidden = false;
+                message.textContent = 'The updater could not continue.';
+                stopped = true;
+            }
+
+            function showTransientError(text) {
+                errorBox.textContent = `${text} Retrying automatically...`;
+                errorBox.hidden = false;
+                message.textContent = 'Waiting for the web worker to respond.';
+                stopped = false;
+            }
+
+            function renderRun(run) {
+                if (!run) return false;
+                errorBox.hidden = true;
+                actions.hidden = true;
+                complete.hidden = true;
+                progress.hidden = false;
+                checkpoints.hidden = false;
+                document.getElementById('updater-logo').src = @json(asset('assets/linkstack/images/logo-loading.svg'));
+                document.getElementById('updater-logo').classList.add('loading');
+                progressBar.style.width = `${Math.max(0, Math.min(100, run.progress || 0))}%`;
+                message.textContent = run.message || 'Update in progress.';
+                stageText.textContent = `Version ${run.targetVersion} · ${run.stage}`;
+
+                const done = new Set(run.completedStages || []);
+                checkpoints.replaceChildren();
+                for (const [stage, label] of stages) {
+                    const item = document.createElement('li');
+                    item.textContent = `${done.has(stage) ? '✓ ' : ''}${label}`;
+                    checkpoints.appendChild(item);
+                }
+
+                if (run.status === 'failed') {
+                    showError(run.error || run.message || 'The update failed.');
+                    return true;
+                }
+                if (run.status === 'completed') {
+                    title.textContent = 'Success!';
+                    message.textContent = run.message || 'The update completed successfully.';
+                    progressBar.style.width = '100%';
+                    document.getElementById('updater-logo').src = @json(asset('assets/linkstack/images/logo.svg'));
+                    document.getElementById('updater-logo').classList.remove('loading');
+                    complete.hidden = false;
+                    stopped = true;
+                    return true;
+                }
+                if (run.status === 'cancelled') {
+                    showError(run.message || 'The update queue was cleared in .env.');
+                    return true;
+                }
+                return true;
+            }
+
+            async function poll() {
+                if (stopped || workerActive) return;
+                workerActive = true;
+                try {
+                    const payload = await request(endpoints.status);
+                    if (renderRun(payload.run)) {
+                        if (!stopped) {
+                            const worked = await request(endpoints.work, 'POST');
+                            renderRun(worked.run);
+                            if (!stopped) window.setTimeout(poll, 1200);
+                        }
+                    } else {
+                        errorBox.hidden = true;
+                        const info = versions || await request(endpoints.versions);
+                        versions = info;
+                        if (info.available) {
+                            title.textContent = 'Update available';
+                            message.textContent = `${info.installed} → ${info.target}`;
+                            stageText.textContent = info.channel === 'beta' ? 'Beta channel' : 'Stable channel';
+                            actions.hidden = false;
+                        } else {
+                            title.textContent = 'Up to date';
+                            message.textContent = 'There is no new version available.';
+                            stageText.textContent = `Installed version ${info.installed}`;
+                        }
+                        window.setTimeout(poll, 5000);
+                    }
+                } catch (error) {
+                    if (error.status === 401 || error.status === 403) {
+                        showError(error.message);
+                    } else {
+                        showTransientError(error.message);
+                        window.setTimeout(poll, 5000);
+                    }
+                } finally {
+                    workerActive = false;
+                }
+            }
+
+            startButton.addEventListener('click', async () => {
+                startButton.disabled = true;
+                actions.hidden = true;
+                message.textContent = 'Preparing the updater...';
+                try {
+                    const payload = await request(endpoints.start, 'POST');
+                    renderRun(payload.run);
+                    stopped = false;
+                    window.setTimeout(poll, 100);
+                } catch (error) {
+                    showTransientError(error.message);
+                    window.setTimeout(poll, 1000);
+                } finally {
+                    startButton.disabled = false;
+                }
+            });
+
+            poll();
+        })();
+    </script>
 @endpush

@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\LinkTypeViewController;
 use App\Http\Controllers\PagesController;
 use App\Http\Controllers\InstallerController;
+use App\Http\Controllers\UpdaterController;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 
@@ -186,7 +187,11 @@ Route::group([
     Route::get('/send-test-email', [AdminController::class, 'SendTestMail'])->name('SendTestMail');
     Route::get('/auth-as/{id}', [AdminController::class, 'authAsID'])->name('authAsID');
     Route::get('/theme-updater', function () {return view('studio/theme-updater', []);});
-    Route::get('/update', function () {return view('update', []);});
+    Route::get('/update', [UpdaterController::class, 'index'])->name('updater.index');
+    Route::get('/update/versions', [UpdaterController::class, 'versions'])->name('updater.versions');
+    Route::get('/update/status', [UpdaterController::class, 'status'])->name('updater.status');
+    Route::post('/update/start', [UpdaterController::class, 'start'])->name('updater.start');
+    Route::post('/update/work', [UpdaterController::class, 'work'])->name('updater.work');
     Route::get('/backup', function () {return view('backup', []);});
 
     Route::group(['namespace'=>'App\Http\Controllers\Admin', 'prefix'=>'admin', 'as'=>'admin'],function() {

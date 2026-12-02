@@ -166,7 +166,7 @@
                   
                   <div class="tab-pane" role="tabpanel" style="scroll-margin-top: 1000px;" aria-labelledby="diagnose5-tab" id="5">
                       <section class="text-gray-400">
-                      <h2 class="mb-4 card-header"><i class="bi bi-braces-asterisk"> {{__('messages.Debugging information')}}</i> <span class="text-muted" style="font-size:60%;vertical-align: middle;">v{{file_get_contents(base_path("version.json"))}}</span></h2>
+                      <h2 class="mb-4 card-header"><i class="bi bi-braces-asterisk"> {{__('messages.Debugging information')}}</i> <span class="text-muted" style="font-size:60%;vertical-align: middle;">v{{app(\App\Services\VersionService::class)->installed()}}</span></h2>
                       <div class="card-body p-0 p-md-3">
                       @include('components.config.diagnose')
                       </div>
