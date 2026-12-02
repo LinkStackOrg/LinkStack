@@ -25,6 +25,7 @@ use App\Models\Button;
 use App\Models\Link;
 use App\Models\LinkType;
 use App\Models\UserData;
+use App\Support\UserDataCleanup;
 
 
 //Function tests if string starts with certain string (used to test for illegal strings)
@@ -856,7 +857,7 @@ class UserController extends Controller
     }
 
     //Delete existing user
-    public function deleteUser(request $request)
+    public function deleteUser(request $request, UserDataCleanup $userDataCleanup)
     {
 
         // echo $request->id;
@@ -865,14 +866,9 @@ class UserController extends Controller
         $id = $request->id;
 
     if($id == Auth::id() and $id != "1") {
-
-        Link::where('user_id', $id)->delete();
-
-        $user = User::find($id);
-
-        Schema::disableForeignKeyConstraints();
+        $user = User::findOrFail($id);
+        $userDataCleanup->deleteUserData($user);
         $user->forceDelete();
-        Schema::enableForeignKeyConstraints();
     }
 
         return redirect('/');

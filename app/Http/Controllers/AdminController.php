@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 
@@ -28,6 +27,7 @@ use App\Models\Button;
 use App\Models\Link;
 use App\Models\Page;
 use App\Models\UserData;
+use App\Support\UserDataCleanup;
 
 class AdminController extends Controller
 {
@@ -127,18 +127,24 @@ class AdminController extends Controller
   }
 
   //Block user
-  public function blockUser(request $request)
+  public function blockUser(request $request, UserDataCleanup $userDataCleanup)
   {
-    $id = $request->id;
-    $status = $request->block;
+    $id = $request->route("id");
+    $status = $request->route("block");
 
-    if ($status == "yes") {
-      $block = "no";
-    } elseif ($status == "no") {
-      $block = "yes";
+    if (!in_array($status, ["yes", "no"], true)) {
+      abort(404);
     }
 
-    User::where("id", $id)->update(["block" => $block]);
+    $user = User::findOrFail($id);
+    $userIsBeingBlocked = $status === "no";
+
+    if ($userIsBeingBlocked && config("app.delete_user_data_on_block", true)) {
+      $userDataCleanup->deleteUserData($user);
+    }
+
+    $user->block = $userIsBeingBlocked ? "yes" : "no";
+    $user->save();
 
     return redirect("admin/users/all");
   }
@@ -230,35 +236,21 @@ class AdminController extends Controller
   }
 
   //Delete existing user
-  public function deleteUser(request $request)
+  public function deleteUser(request $request, UserDataCleanup $userDataCleanup)
   {
-    $id = $request->id;
-
-    Link::where("user_id", $id)->delete();
-
-    Schema::disableForeignKeyConstraints();
-
-    $user = User::find($id);
+    $user = User::findOrFail($request->id);
+    $userDataCleanup->deleteUserData($user);
     $user->forceDelete();
-
-    Schema::enableForeignKeyConstraints();
 
     return redirect("admin/users/all");
   }
 
   //Delete existing user with POST request
-  public function deleteTableUser(request $request)
+  public function deleteTableUser(request $request, UserDataCleanup $userDataCleanup)
   {
-    $id = $request->id;
-
-    Link::where("user_id", $id)->delete();
-
-    Schema::disableForeignKeyConstraints();
-
-    $user = User::find($id);
+    $user = User::findOrFail($request->id);
+    $userDataCleanup->deleteUserData($user);
     $user->forceDelete();
-
-    Schema::enableForeignKeyConstraints();
   }
 
   //Show user to edit

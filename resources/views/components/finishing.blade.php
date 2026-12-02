@@ -519,4 +519,17 @@ if (file_exists($canUpdateFile)) {
     unlink($canUpdateFile);
 }
 
+try {
+    app(\App\Support\UserDataCleanup::class)->cleanupOrphanedFiles();
+    app(\App\Support\UserImageOptimizer::class)->optimizeImagesLargerThan(2048 * 1024);
+} catch (\Throwable $exception) {
+    $previousError = trim((string) session('update_error'));
+    $maintenanceError = 'User-data maintenance failed: ' . $exception->getMessage();
+    session([
+        'update_error' => $previousError === ''
+            ? $maintenanceError
+            : $previousError . "\n" . $maintenanceError,
+    ]);
+}
+
 ?>

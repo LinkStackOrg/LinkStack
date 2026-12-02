@@ -67,6 +67,9 @@ return [
 
     'asset_url' => env('ASSET_URL', null),
 
+    // Delete a user's links and uploaded images when an administrator blocks them.
+    'delete_user_data_on_block' => env('DELETE_USER_DATA_ON_BLOCK', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

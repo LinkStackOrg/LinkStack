@@ -153,6 +153,16 @@ When accessing your instance for the first time, you will be greeted by the firs
 
 <br>
 
+### Maintenance commands
+
+From the LinkStack installation directory, run `php artisan linkstack:cleanup-user-data` to remove orphaned user profile pictures, backgrounds, and link icons. Use `--dry-run` first to see which files would be removed.
+
+By default, blocked users are treated as deleted by this cleanup, including their profile pictures, backgrounds, and link icons. Set `DELETE_USER_DATA_ON_BLOCK=false` in `.env` to preserve blocked users' files.
+
+Run `php artisan linkstack:optimize-user-images` to recompress profile pictures and background images larger than 2 MB. This uses Imagick or GD when available and skips unsupported formats. Adjust the threshold in KB with `--threshold`, for example `--threshold=1024`.
+
+Both commands also run automatically during the finishing step of an update.
+
 <a name="Docker"></a>
 ## Docker
 
