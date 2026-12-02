@@ -42,7 +42,7 @@ php artisan db:seed --class="ButtonSeeder"
 Please open pull requests against the `beta` branch, not `main`.
 
 <details>
-<summary>Updater maintainer reference</summary>
+<summary><h3>Updater maintainer reference</h3></summary>
 
 ## Updater maintainer reference
 
