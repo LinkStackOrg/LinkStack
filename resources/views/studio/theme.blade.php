@@ -94,12 +94,10 @@
                                                 <img class="bd-placeholder-img figure-img img-fluid rounded"
                                                     src="@if (file_exists(base_path('assets/img/background-img/' . findBackground(Auth::user()->id)))) {{ url('assets//img/background-img/' . findBackground(Auth::user()->id)) }}@else{{ url('/assets/linkstack/images/themes/no-preview.png') }} @endif"><br>
                                                 @if (file_exists(base_path('assets/img/background-img/' . findBackground(Auth::user()->id))))
-                                                    <button class="mt-3 ml-3 btn btn-primary"
+                                                    <button type="submit" formmethod="POST" formaction="{{ route('removeBackground') }}" class="mt-3 ml-3 btn btn-primary"
                                                         style="background-color:tomato!important;border-color:tomato!important;transform: scale(.9);"
-                                                        title="Delete background image"><a
-                                                            href="{{ url('/studio/rem-background') }}"
-                                                            style="color:#FFFFFF;"><i
-                                                                class="bi bi-trash-fill"></i>{{ __('messages.Remove background') }}</a></button><br>
+                                                        title="Delete background image" style="color:#FFFFFF;"><i
+                                                            class="bi bi-trash-fill"></i>{{ __('messages.Remove background') }}</button><br>
                                                 @endif
                                                 {{-- <figcaption class="figure-caption">A caption for the above image.</figcaption> --}}
                                             </figure>

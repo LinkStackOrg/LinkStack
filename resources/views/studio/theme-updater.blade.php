@@ -82,9 +82,12 @@
                             } } ?>
                 </table>
         </div>
-        <a href="{{ url('update/theme') }}" onclick="updateicon()" class="btn btn-gray ms-3 mb-4">
+        <form action="{{ route('updateThemes') }}" method="POST" class="d-inline">
+            @csrf
+            <button type="submit" onclick="updateicon()" class="btn btn-gray ms-3 mb-4">
             <span id="updateicon"><i class="bi bi-arrow-repeat"></i></span> {{__('messages.Update all themes')}}
-        </a>
+            </button>
+        </form>
       </div>
     </div>
   </div>

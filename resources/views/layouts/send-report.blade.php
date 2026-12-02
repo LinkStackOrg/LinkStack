@@ -69,7 +69,7 @@
 
         <div class="button-container">
             <a href="{{url('admin/users')."?table[search]=".$formData['name']}}" class="button view">{{ __('messages.report_mail_button_profile') }}</a>
-            <a href="{{url('admin/delete-user')."/".$formData['id']}}" class="button" style="margin-left: 10px;">{{ __('messages.report_mail_button_delete') }}</a>
+            <a href="{{ route('confirmDeleteUser', $formData['id']) }}" class="button" style="margin-left: 10px;">{{ __('messages.report_mail_button_delete') }}</a>
         </div>
     </div>
 </body>

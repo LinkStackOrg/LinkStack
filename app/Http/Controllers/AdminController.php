@@ -222,6 +222,14 @@ class AdminController extends Controller
   }
 
   //Delete existing user
+  public function confirmDeleteUser(request $request)
+  {
+    $user = User::findOrFail($request->id);
+
+    return view("panel/confirm-delete-user", ["user" => $user]);
+  }
+
+  //Delete existing user
   public function deleteUser(request $request)
   {
     $id = $request->id;

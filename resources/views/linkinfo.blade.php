@@ -128,8 +128,14 @@
                 </div>
     
                 <div class="d-flex flex-column flex-md-row align-items-md-center">
-                    <button class="btn btn-primary me-md-3 mb-3 mb-md-0"><a href="{{ route('deleteLink', $linkID ) }}" target="_blank" class="text-white confirmation">{{__('messages.Delete')}} {{strtolower(__('messages.Link'))}}</a></button>
-                    <button class="btn btn-danger me-md-3 mb-3 mb-md-0"><a href="{{ route('deleteUser', ['id' => $id]) }}" target="_blank" class="text-white confirmation">{{__('messages.Delete')}} {{strtolower(__('messages.User'))}}</a></button>
+                    <form action="{{ route('deleteLink', $linkID ) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('messages.confirm.delete.user') }}')">
+                      @csrf
+                      <button type="submit" class="btn btn-primary me-md-3 mb-3 mb-md-0 text-white">{{__('messages.Delete')}} {{strtolower(__('messages.Link'))}}</button>
+                    </form>
+                    <form action="{{ route('deleteUser', ['id' => $id]) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('messages.confirm.delete.user') }}')">
+                      @csrf
+                      <button type="submit" class="btn btn-danger me-md-3 mb-3 mb-md-0 text-white">{{__('messages.Delete')}} {{strtolower(__('messages.User'))}}</button>
+                    </form>
                   </div>
 
                   <script type="text/javascript">

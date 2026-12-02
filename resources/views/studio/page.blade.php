@@ -215,10 +215,13 @@
                                     @endif
                                     @if (file_exists(base_path(findAvatar(Auth::user()->id))))
                                         <div class="upload-icone bg-primary">
-                                            <a href="{{ route('delProfilePicture') }}" style="top:1px;position:relative;"
-                                                data-bs-toggle="tooltip" data-bs-placement="right"
-                                                title="Delete profile picture"><i
-                                                    class="bi bi-trash-fill text-white"></i></a>
+                                            <form action="{{ route('delProfilePicture') }}" method="POST">
+                                                @csrf
+                                                <button type="submit" class="border-0 bg-transparent" style="top:1px;position:relative;"
+                                                    data-bs-toggle="tooltip" data-bs-placement="right"
+                                                    title="Delete profile picture"><i
+                                                        class="bi bi-trash-fill text-white"></i></button>
+                                            </form>
                                             <input class="file-upload" type="file" accept="{{ validation_image_accept() }}">
                                         </div>
                                     @endif

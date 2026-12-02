@@ -106,7 +106,10 @@
                   <h2 class="text-decoration-underline">{{__('messages.You are about to delete')}}</h2>
                   <p>{{__('messages.You are about to delete This action cannot be undone')}}</p>
                   <div>
-                    <button class="redButton btn btn-danger" style="filter: grayscale(100%);" disabled onclick="window.location.href = '{{ url('/studio/delete-user/') . "/" . Auth::id() }}';"><i class="bi bi-exclamation-diamond-fill"></i></button>
+                    <form action="{{ route('deleteOwnAccount', Auth::id()) }}" method="POST" onsubmit="return confirm('{{ __('messages.confirm.delete.user') }}')">
+                      @csrf
+                      <button type="submit" class="redButton btn btn-danger" style="filter: grayscale(100%);" disabled><i class="bi bi-exclamation-diamond-fill"></i></button>
+                    </form>
                     <button type="submit" class="btn btn-primary"><a style="color:#fff;" href="{{ url('/studio/profile') }}">{{__('messages.Cancel')}}</a></button>
                   </div>
                 </div>

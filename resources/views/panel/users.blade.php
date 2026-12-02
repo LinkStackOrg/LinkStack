@@ -186,7 +186,8 @@
 
             var sendUserAction = function(userId) {
                 var xhr = new XMLHttpRequest();
-                xhr.open('GET', userId, true);
+                xhr.open('POST', userId, true);
+                xhr.setRequestHeader('X-CSRF-TOKEN', '{{ csrf_token() }}');
                 xhr.onreadystatechange = function() {
                     if (xhr.readyState === 4 && xhr.status === 200) {
                         refreshLivewireTable();

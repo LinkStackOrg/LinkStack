@@ -396,7 +396,10 @@ document.getElementById("MAINTENANCE_MODE-form").addEventListener("change", func
   </div>
 @endif
 </div>
-<a href="{{route('SendTestMail')}}"><button class="btn btn-gray">{{__('messages.Send Test E-Mail')}}</button></a>
+<form action="{{ route('SendTestMail') }}" method="POST">
+  @csrf
+  <button type="submit" class="btn btn-gray">{{__('messages.Send Test E-Mail')}}</button>
+</form>
 {{-- end SMTP settings --}}
 
 
@@ -513,4 +516,3 @@ $(document).ready(function () {
 
   });
 </script>
-
