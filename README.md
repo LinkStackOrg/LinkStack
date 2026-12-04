@@ -179,6 +179,10 @@ This docker is based on [Alpine Linux](https://www.alpinelinux.org), a Linux dis
 
 #### [Learn more about the Docker version](https://github.com/LinkStackOrg/linkstack-docker)
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/linkstack)
+
 <br>
 
 <a name="Updating"></a>
