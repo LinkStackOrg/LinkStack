@@ -179,6 +179,10 @@ This docker is based on [Alpine Linux](https://www.alpinelinux.org), a Linux dis
 
 #### [Learn more about the Docker version](https://github.com/LinkStackOrg/linkstack-docker)
 
+You can also deploy it on a VPS with NodeRings:
+
+[![Deploy on NodeRings](https://noderings.com/badges/deploy-on-noderings.svg)](https://noderings.com/deploy/linkstack)
+
 <br>
 
 <a name="Updating"></a>
