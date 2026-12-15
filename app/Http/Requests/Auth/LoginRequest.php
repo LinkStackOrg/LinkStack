@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\LdapAuth;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -45,7 +46,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password, 'block' => 'no'] , $this->filled('remember'))) {
+        $authenticated = Auth::attempt(
+            ['email' => $this->email, 'password' => $this->password, 'block' => 'no'],
+            $this->filled('remember')
+        );
+
+        // Local accounts are checked first; an LDAP identity is only consulted
+        // when no local credentials match.
+        if (! $authenticated) {
+            $authenticated = LdapAuth::login($this->email, $this->password, $this->filled('remember'));
+        }
+
+        if (! $authenticated) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
