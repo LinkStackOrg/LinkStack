@@ -181,6 +181,39 @@ This docker is based on [Alpine Linux](https://www.alpinelinux.org), a Linux dis
 
 <br>
 
+<a name="LDAP"></a>
+## LDAP login
+
+Optional: allow sign in with an LDAP account instead of a local password. Credentials that do not match a local account are checked against the directory, and a local (passwordless) account is created on first successful login, so the rest of LinkStack works unchanged.
+
+This requires the PHP `ldap` extension (`ext-ldap`). The official Docker image does not ship it, so build a derived image with `php83-ldap` (Alpine) or `php-ldap` (Debian) installed.
+
+Add the extension, then configure `.env`:
+
+```env
+LDAP_ENABLED=true
+LDAP_HOST=ldap.example.org
+LDAP_PORT=636
+LDAP_BASE_DN="dc=example,dc=org"
+LDAP_TLS_VERIFY=true
+```
+
+The directory is searched anonymously for `(|(mail=<login>)(uid=<login>))`; the supplied password is then verified by binding as the returned DN, so **no service account credentials are stored**. Port 636 uses LDAPS; any other port uses plain LDAP.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `LDAP_ENABLED` | `false` | Turn the feature on |
+| `LDAP_HOST` / `LDAP_PORT` | `localhost` / `636` | Directory endpoint |
+| `LDAP_BASE_DN` | — | Search base, required |
+| `LDAP_TLS_VERIFY` | `true` | Verify the server certificate |
+| `LDAP_CA_CERT` | — | Optional CA bundle path |
+| `LDAP_TIMEOUT` | `5` | Connection timeout (seconds) |
+| `LDAP_AUTO_PROVISION` | `true` | Create local accounts on first login; set to `false` to only allow known accounts |
+
+Blocked local accounts stay blocked. Ambiguous identifiers (more than one matching entry) are refused rather than guessed.
+
+<br>
+
 <a name="Updating"></a>
 ## Updating
 
