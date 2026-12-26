@@ -23,9 +23,10 @@ if (!function_exists('preloadDirectoryFiles')) {
 
         $files = [];
         $fingerprint = md5(json_encode(scandir($directory)));
+        $useRedis = class_exists('Redis') && config('cache.default') === 'redis';
 
         // Try Redis first
-        if (class_exists('Redis')) {
+        if ($useRedis) {
             try {
                 $cached = Redis::get($cacheKey);
                 if ($cached) {
@@ -48,7 +49,7 @@ if (!function_exists('preloadDirectoryFiles')) {
             'fingerprint' => $fingerprint,
             'files' => $files
         ];
-        if (class_exists('Redis')) {
+        if ($useRedis) {
             try {
                 Redis::setex($cacheKey, $ttl, json_encode($data));
             } catch (\Exception $e) {
