@@ -783,6 +783,16 @@ button:hover,
   filter: brightness(90%);
 }
 
+/* Nano */
+.button.button-nano {
+  color: #ffffff;
+  background-color: #209ce9;
+}
+.button.button-nano:hover,
+.button.button-nano:focus {
+  filter: brightness(90%);
+}
+
 /* Notion */
 .button.button-notion {
   color: #000000;
