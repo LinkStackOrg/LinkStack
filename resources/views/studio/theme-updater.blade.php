@@ -20,6 +20,10 @@
                     <?php
                     if ($handle = opendir('themes')) {
                      while (false !== ($entry = readdir($handle))) {
+                            $verNr = "error";
+                            $themeVe = NULL;
+                            $hasSource = false;
+                            $updateAv = false;
                             if(file_exists(base_path('themes') . '/' . $entry . '/readme.md')){
                             $text = file_get_contents(base_path('themes') . '/' . $entry . '/readme.md');
                             $pattern = '/Theme Version:.*/';
@@ -28,8 +32,6 @@
                               $verNr = substr($matches[0][0],15);
                             }
                           }
-                            $themeVe = NULL;
-                            if(!isset($verNr)){$verNr = "error";};
                         if ($entry != "." && $entry != "..") {
                             echo '<tr>';
                             echo '<th>'; print_r(ucfirst($entry));
