@@ -6,28 +6,34 @@ This fork of LinkStack adds a ready-made page for Discret Group.
 |---|---|
 | `themes/discret` | Theme with the Discret colours, fonts and logo |
 | `blocks/site` | "Website card" block: title, one-line description and link, editable in the admin panel |
+| `Dockerfile`, `docker/` | Container for Dokploy |
 | `app/Console/Commands/InstallDiscret.php` | `php artisan discret:install`: database, admin account, theme and links |
 
-## Install
+## Deploy on Dokploy
 
-Needs PHP 8.0+ and Composer. Tested on PHP 8.3 with SQLite.
+1. Create an **Application** and connect this repository and branch.
+2. Build type: **Dockerfile**, path `Dockerfile`.
+3. Under **Advanced > Volumes**, add a **volume mount** with mount path `/data`. Do this before the first deploy: the database, settings, uploaded images and admin account live there, and without it every deploy starts from zero.
+4. Under **Domains**, add your domain with container port `80` and HTTPS on. Point the domain's DNS at the Dokploy server first.
+5. Deploy, then open the logs. The admin e-mail and password are printed once, on the first start. Log in at `/login` and change the password.
+
+Keep it to one replica, because the database is a single SQLite file.
+
+The installer runs only on the first start, so redeploying keeps edits made in the admin panel. To load links changed in code, run this in the container's terminal:
 
 ```bash
-composer update nunomaduro/collision symfony/yaml --with-dependencies
-php artisan discret:install
+su -s /bin/sh www-data -c "php artisan discret:install"
 ```
 
-The first command is an `update` because the upstream `composer.lock` is missing those two packages, so a plain `composer install` stops with an error.
+## Run locally
 
-The installer prints the admin password once. Use `--email=you@example.com` to choose a different login e-mail.
-
-To view it locally, open http://127.0.0.1:8000 after running:
+Needs PHP 8.1+ and Composer.
 
 ```bash
+composer install
+php artisan discret:install
 php -S 127.0.0.1:8000 server.php
 ```
-
-In production, serve this folder with Apache or Nginx over HTTPS. The `.htaccess` file blocks access to `.env` and the database on Apache only; on Nginx, add equivalent rules.
 
 ## Change the links
 

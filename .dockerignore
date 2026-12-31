@@ -1,0 +1,6 @@
+.git
+.github
+node_modules
+vendor
+docker-compose*.yml
+*.md
