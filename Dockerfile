@@ -23,7 +23,7 @@ RUN chmod +x /usr/local/bin/linkstack-entrypoint \
  && mkdir /data && chown www-data:www-data /data
 
 # Everything that must survive a redeploy lives here: mount a volume on it
-ENV DB_DATABASE=/data/database.sqlite
+ENV DB_CONNECTION=sqlite DB_DATABASE=/data/database.sqlite
 VOLUME /data
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s CMD curl -fsS -o /dev/null http://127.0.0.1/ || exit 1

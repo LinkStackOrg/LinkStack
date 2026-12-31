@@ -7,7 +7,9 @@ as_web() { su -s /bin/sh www-data -c "$1"; }
 chown www-data:www-data /data
 
 # First start: move the changeable files into the volume. Every start: link to them.
-[ -f /data/.env ] || cp .env /data/.env
+# Settings come from docker/linkstack.env because Dokploy can replace the repository's .env at build
+# time. A settings file without DB_CONNECTION is left over from that, so it is replaced.
+grep -q '^DB_CONNECTION=' /data/.env 2>/dev/null || cp docker/linkstack.env /data/.env
 [ -f /data/advanced-config.php ] || cp storage/templates/advanced-config.php /data/advanced-config.php
 [ -d /data/img ] || cp -R assets/img /data/img
 rm -rf assets/img
