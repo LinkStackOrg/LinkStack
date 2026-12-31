@@ -16,10 +16,13 @@ COPY docker/entrypoint.sh /usr/local/bin/linkstack-entrypoint
 
 WORKDIR /var/www/html
 COPY --from=vendor --chown=www-data:www-data /app ./
+# The base image makes this folder world-writable and sticky; hosts with fs.protected_symlinks=1 (most of
+# them) then refuse to follow the links that entrypoint.sh creates here, so make it a normal folder.
 RUN chmod +x /usr/local/bin/linkstack-entrypoint \
  && cp themes/discret/extra/custom-assets/icon.png assets/linkstack/images/favicon.png \
  && php artisan package:discover \
  && chown -R www-data:www-data . \
+ && chmod 755 . \
  && mkdir /data && chown www-data:www-data /data
 
 # Everything that must survive a redeploy lives here: mount a volume on it

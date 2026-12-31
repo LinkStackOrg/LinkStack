@@ -16,6 +16,7 @@ rm -rf assets/img
 ln -sfn /data/img assets/img
 ln -sfn /data/.env .env
 ln -sfn /data/advanced-config.php config/advanced-config.php
+chown -h www-data:www-data assets/img .env config/advanced-config.php
 chown -R www-data:www-data /data
 
 # The installer resets the default links, so it only runs once. Later starts keep admin panel edits.
