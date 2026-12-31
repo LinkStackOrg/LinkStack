@@ -14,6 +14,7 @@
   --site-line: var(--dc-line);
   --site-accent: var(--dc-accent);
   --site-display: var(--dc-display);
+  --site-mono: var(--dc-mono);
 }
 
 html { font-size: 100%; background: var(--dc-bg); color-scheme: dark; -webkit-text-size-adjust: 100%; }
@@ -38,7 +39,7 @@ a:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--dc-fg)
 /* Every LinkStack element is a direct child of .column, so the page is one grid */
 .column {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: .625rem;
   margin-top: 0 !important;
 }
@@ -86,8 +87,10 @@ h1 {
 .button-whatsapp .icon { filter: brightness(0); }
 .button-whatsapp::after { content: "\2192\2192"; margin-left: auto; white-space: nowrap; }
 
-/* Social profiles sit three to a row */
-.button-entrance:has(> .button:not(.button-whatsapp, .button-default, .button-custom, .button-custom_website)) { grid-column: span 2; }
+/* Social profiles sit three to a row by default */
+.button-entrance:has(> .button:not(.button-whatsapp, .button-default, .button-custom, .button-custom_website)) { grid-column: span 4; }
+/* A group of four (marked in custom-body-end) is one row, or two by two on phones */
+.button-entrance.in-four.in-four.in-four { grid-column: span 3; }
 .button-entrance > .button:not(.button-whatsapp, .button-default, .button-custom, .button-custom_website) {
   flex-direction: column;
   align-items: flex-start;
@@ -105,6 +108,10 @@ h1 {
 .footer-hover { margin-right: 1rem; color: var(--dc-muted); font-size: .875rem; }
 .credit-hover { padding: 1.5rem 0 2.5rem !important; opacity: .6; }
 .credit-hover img { width: 130px !important; }
+
+@media (max-width: 32rem) {
+  .button-entrance.in-four.in-four.in-four { grid-column: span 6; }
+}
 
 @media (max-width: 24rem) {
   .button { padding: 0 .875rem; font-size: .9375rem; }

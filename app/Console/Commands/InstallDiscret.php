@@ -35,6 +35,17 @@ class InstallDiscret extends Command
         ['type' => 'predefined', 'button' => 'linkedin', 'title' => 'LinkedIn', 'link' => 'https://linkedin.com/company/discret-digital/'],
         ['type' => 'predefined', 'button' => 'facebook', 'title' => 'Facebook', 'link' => 'https://facebook.com/discretdigital'],
 
+        ['type' => 'heading', 'title' => 'A product by Discret'],
+        ['type' => 'site', 'title' => 'Raabta', 'link' => 'https://tryraabta.com', 'summary' => 'The AI receptionist for WhatsApp. Answers customers 24/7 in Urdu, Roman Urdu and English, and books appointments.'],
+        ['type' => 'predefined', 'button' => 'instagram', 'title' => 'Instagram', 'link' => 'https://www.instagram.com/tryraabta'],
+        ['type' => 'predefined', 'button' => 'linkedin', 'title' => 'LinkedIn', 'link' => 'https://www.linkedin.com/company/tryraabta'],
+        ['type' => 'predefined', 'button' => 'facebook', 'title' => 'Facebook', 'link' => 'https://www.facebook.com/tryraabta'],
+        ['type' => 'predefined', 'button' => 'youtube', 'title' => 'YouTube', 'link' => 'https://www.youtube.com/@tryraabta'],
+
+        ['type' => 'heading', 'title' => 'Founder'],
+        // "soon" shows the card without a link. Untick "Coming soon" in the admin panel once the site is live.
+        ['type' => 'site', 'title' => 'Abdul Hadi Abid', 'link' => 'https://abdulhadi.discretdigital.com', 'summary' => 'Founder of Discret Group.', 'soon' => true],
+
         ['type' => 'heading', 'title' => 'Talk to us'],
         ['type' => 'predefined', 'button' => 'whatsapp', 'title' => 'Message us on WhatsApp', 'link' => 'https://wa.me/923115661556'],
         ['type' => 'email', 'button' => 'default email', 'title' => 'connect@discretdigital.com', 'link' => 'mailto:connect@discretdigital.com'],
@@ -134,6 +145,10 @@ class InstallDiscret extends Command
             $params = ['custom_html' => in_array($item['type'], ['heading', 'site']), 'ignore_container' => false, 'include_libraries' => []];
             if (isset($item['summary'])) {
                 $params['summary'] = $item['summary'];
+                // An existing link keeps its own state, so a launched site is not hidden again
+                $params['soon'] = $link->exists
+                    ? (bool) (json_decode($link->type_params ?? '', true)['soon'] ?? false)
+                    : ($item['soon'] ?? false);
             }
 
             $link->user_id = $user->id;

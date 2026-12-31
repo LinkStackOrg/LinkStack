@@ -33,4 +33,6 @@ In production, serve this folder with Apache or Nginx over HTTPS. The `.htaccess
 
 Log in at `/login`, then open Links. Social profiles use LinkStack's built-in buttons; websites use "Website card".
 
+The founder card is marked "Coming soon", so it has no link yet. When `abdulhadi.discretdigital.com` is live, edit that card and untick "Coming soon". Running the installer again keeps this choice.
+
 Running `discret:install` again restores the original text and order of the built-in links and recreates any that were deleted. Links added in the admin panel, click counts and the password are kept. To change the defaults permanently, edit `LINKS` in `InstallDiscret.php`.

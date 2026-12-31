@@ -21,6 +21,7 @@ function handleLinkType($request, $linkType) {
         'button_id' => "1",
         // Not a column on the links table, so LinkStack stores it in type_params
         'summary' => $request->summary,
+        'soon' => $request->boolean('soon'),
     ];
 
     return ['rules' => $rules, 'linkData' => $linkData];
