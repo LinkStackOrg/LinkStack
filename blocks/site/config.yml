@@ -1,0 +1,6 @@
+id: 9
+typename: site
+title: "Website card"
+description: "A larger link with a title, a one-line description and the address."
+icon: "bi bi-window"
+custom_html: true

@@ -1,0 +1,13 @@
+.sharediv { max-width: 35rem; margin: 0 auto; padding: 0 1.25rem; box-sizing: border-box; height: 0; position: relative; z-index: 2; }
+.sharebutton {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; margin-top: 1.5rem; box-sizing: border-box;
+  border: 1px solid rgba(244, 241, 240, .16); border-radius: 2px; cursor: pointer;
+  transition: border-color .2s;
+}
+.sharebutton:hover { border-color: #f4f1f0; }
+.share-icon { color: #f4f1f0 !important; pointer-events: none; }
+.sharebutton-mb { display: none; }
+.toastdiv { display: flex; justify-content: center; }
+.toastbox { position: fixed; top: 105%; z-index: 3; width: 280px; padding: 10px; text-align: center; background: #f4f1f0; color: #0e0c10; transition: transform .3s; }
+.toastbox.toast-tox--active { transform: translateY(-150px); }

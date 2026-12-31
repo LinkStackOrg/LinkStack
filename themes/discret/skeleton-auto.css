@@ -1,0 +1,112 @@
+:root {
+  --dc-bg: #0e0c10;
+  --dc-fg: #f4f1f0;
+  --dc-muted: #aaa5a8;
+  --dc-line: rgba(244, 241, 240, .16);
+  --dc-accent: #f4145c;
+  --dc-ease: cubic-bezier(.22, 1, .36, 1);
+  --dc-display: "Syne", sans-serif;
+  --dc-body: "Instrument Sans", sans-serif;
+  --dc-mono: "JetBrains Mono", monospace;
+  /* consumed by the "site" block */
+  --site-fg: var(--dc-fg);
+  --site-muted: var(--dc-muted);
+  --site-line: var(--dc-line);
+  --site-accent: var(--dc-accent);
+  --site-display: var(--dc-display);
+}
+
+html { font-size: 100%; background: var(--dc-bg); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--dc-fg);
+  background: radial-gradient(90rem 34rem at 50% -14rem, #4d0b22 0%, rgba(77, 11, 34, .35) 45%, transparent 75%) no-repeat var(--dc-bg);
+  font: 400 1rem/1.5 var(--dc-body);
+}
+
+::selection { background: var(--dc-accent); color: var(--dc-bg); }
+a { color: inherit; }
+a:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--dc-fg); outline-offset: 4px; }
+
+.background-container { display: none; }
+
+.container { width: 100%; max-width: 35rem; margin: 0 auto; padding: 0 1.25rem; box-sizing: border-box; }
+.container .container { padding: 0; }
+
+/* Every LinkStack element is a direct child of .column, so the page is one grid */
+.column {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: .625rem;
+  margin-top: 0 !important;
+}
+.column > * { grid-column: 1 / -1; }
+
+/* Header */
+#avatar { width: 11rem; height: 11rem; margin: .5rem 0 -1.75rem -2.625rem; mix-blend-mode: lighten; }
+h1 {
+  margin: 0;
+  font: 700 clamp(2.75rem, 13vw, 4.25rem)/1 var(--dc-display);
+  letter-spacing: -.04em;
+}
+.column > center { text-align: left; }
+.description-parent { padding-bottom: 0 !important; }
+.description-parent p { margin: 1rem 0 0; max-width: 30rem; color: var(--dc-muted); font-size: 1.0625rem; line-height: 1.55; }
+.description-parent strong { color: var(--dc-fg); font-weight: 600; }
+
+/* Section labels, set like the brand's "( together, we )" asides */
+.column h2 { margin: 2.75rem 0 .75rem; color: var(--dc-muted); font: 400 .875rem/1.4 var(--dc-mono); text-transform: lowercase; }
+.column h2::before { content: "( "; }
+.column h2::after { content: " )"; }
+
+/* Buttons */
+.button {
+  display: flex !important;
+  align-items: center;
+  gap: .875rem;
+  min-height: 3.75rem;
+  margin: 0 0 .625rem;
+  padding: 0 1.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--dc-line);
+  border-radius: 2px;
+  color: var(--dc-fg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color .2s var(--dc-ease), border-color .2s var(--dc-ease);
+}
+.button:hover { background: rgba(244, 241, 240, .07); border-color: var(--dc-fg); }
+.button .icon { width: 1.375rem; height: 1.375rem; object-fit: contain; filter: brightness(0) invert(1); pointer-events: none; }
+
+/* Main action */
+.button-whatsapp { background: var(--dc-accent); border-color: var(--dc-accent); color: var(--dc-bg); }
+.button-whatsapp:hover { background: var(--dc-fg); border-color: var(--dc-fg); }
+.button-whatsapp .icon { filter: brightness(0); }
+.button-whatsapp::after { content: "\2192\2192"; margin-left: auto; white-space: nowrap; }
+
+/* Social profiles sit three to a row */
+.button-entrance:has(> .button:not(.button-whatsapp, .button-default, .button-custom, .button-custom_website)) { grid-column: span 2; }
+.button-entrance > .button:not(.button-whatsapp, .button-default, .button-custom, .button-custom_website) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1rem .875rem;
+  font-size: clamp(.8125rem, 3.9vw, 1rem);
+}
+
+.social-icon-div { display: flex; gap: 1.25rem; margin-top: 1.5rem; }
+.social-icon { font-size: 1.5rem; }
+
+/* Footer */
+.footer { margin: 2rem 0 0 !important; }
+.footer-hover { margin-right: 1rem; color: var(--dc-muted); font-size: .875rem; }
+.credit-hover { padding: 1.5rem 0 2.5rem !important; opacity: .6; }
+.credit-hover img { width: 130px !important; }
+
+@media (max-width: 24rem) {
+  .button { padding: 0 .875rem; font-size: .9375rem; }
+  .button-entrance > .button:not(.button-whatsapp, .button-default, .button-custom, .button-custom_website) { padding: .75rem .625rem; }
+}
